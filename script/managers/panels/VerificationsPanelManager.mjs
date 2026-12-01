@@ -589,7 +589,7 @@ export default class VerificationsPanelManager {
     if (!sectionRoot) {
       console.warn(
         'VerificationsPanelManager: [data-section-id="sep"] not found. ' +
-        'Ensure main.html includes the separability section.'
+        'Ensure index.html includes the separability section.'
       );
       return;
     }

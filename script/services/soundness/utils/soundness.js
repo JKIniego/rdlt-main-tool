@@ -10,7 +10,7 @@ import { Activity } from '../models/Activity.js';
 import { CASExtractor } from './cas-extractor.js';
 import { GeneralizedImpedance } from './generalized-impedance.js';
 import { generateTotalContractionPath } from './total-contraction-path.mjs';
-import { buildSplitJoinPairs, determineKmax, getKmaxJoinTypes } from './kmax-helper.mjs';
+import { buildSplitJoinPairs, determineKmax, findLoopingArcs, getKmaxJoinTypes } from './kmax-helper.mjs';
 
 /**
 * Utility class for verifying soundness properties.
@@ -1287,29 +1287,7 @@ export class Soundness {
             //       arcs (splits with a looping arc are excluded from Esplit).
             const traversableRdltArcs = traversableRdlt.edges;
 
-            // Detect all cycles in this EVSA graph. Each arc is mapped to the
-            // { "r-id", arc: "from, to" } format that the Cycle class expects,
-            // falling back to the array index when an edge has no id.
-            const rdltCycles = new Cycle(traversableRdltArcs.map((edge, index) => ({
-                "r-id": edge.id ?? index,
-                arc: `${edge.from.id}, ${edge.to.id}`
-            })));
-            const detectedCycles = rdltCycles.findCycles(rdltCycles.graph);
-            console.log("Detected Cycles:", detectedCycles);
-            
-            // Looping arcs: for each cycle, the last arc in the cycle is the
-            // one that closes the loop back to an earlier vertex, so it is
-            // treated as the looping arc. These keys ("from->to") are used to
-            // exclude such arcs from Esplit, per Definition 18 ("OR- and
-            // AND-splits that do not have a looping arc").
-            const loopingArcKeys = new Set(
-                detectedCycles
-                    .filter(cycle => cycle.length > 0)
-                    .map(cycle => {
-                        const [from, to] = cycle[cycle.length - 1];
-                        return `${String(from)}->${String(to)}`;
-                    })
-            );
+            const loopingArcKeys = findLoopingArcs(traversableRdlt);
             console.log("Looping Arcs:", loopingArcKeys);
 
 

@@ -1,6 +1,49 @@
 import { findSiblings } from "../../well-handledness/src/Siblings.js";
+import { findCycles } from "../../well-handledness/src/Cycles.js";
 import { utils } from "./rdlt-utils.mjs";
 import { generateTotalContractionPath } from "./total-contraction-path.mjs";
+
+export function findLoopingArcs(graph) {
+    if (!graph?.edges || graph.edges.length === 0) {
+        return new Set();
+    }
+
+    const getVertexId = vertex => vertex?.id ?? vertex?.name ?? vertex;
+    const verticesById = new Map();
+
+    const getCycleVertex = vertex => {
+        const id = String(getVertexId(vertex));
+        if (!verticesById.has(id)) {
+            verticesById.set(id, { id, name: id, _name: id });
+        }
+        return verticesById.get(id);
+    };
+
+    const cycleArcs = graph.edges.map(edge => ({
+        start: getCycleVertex(edge.from),
+        end: getCycleVertex(edge.to)
+    }));
+
+    const detectedCycles = findCycles(cycleArcs);
+    console.log("Cycles:", detectedCycles);
+
+    // Looping arcs: for each cycle, the last arc in the cycle is the
+    // one that closes the loop back to an earlier vertex, so it is
+    // treated as the looping arc. These keys ("from->to") are used to
+    // exclude such arcs from Esplit, per Definition 18 ("OR- and
+    // AND-splits that do not have a looping arc").
+    const loopingArcs = new Set();
+
+    for (const cycle of detectedCycles) {
+        if (!Array.isArray(cycle) || cycle.length === 0) continue;
+
+        const first = String(getVertexId(cycle[0]));
+        const last = String(getVertexId(cycle[cycle.length - 1]));
+        loopingArcs.add(`${last}->${first}`);
+    }
+
+    return loopingArcs;
+}
 
 export function determineKmax(graph, model) {
     let source = null;

@@ -13,9 +13,17 @@ function getArcEndpoints(arc) {
 
 function getConstraint(arc) {
     const constraint = arc.c ?? arc.C ?? arc.constraint;
-    return constraint === "E" || constraint === "epsilon" || constraint === ""
-        ? EPSILON
-        : (constraint ?? EPSILON);
+    if (constraint == null) return EPSILON;
+
+    if (typeof constraint === "string") {
+        const trimmed = constraint.trim();
+        if (trimmed === "" || trimmed === EPSILON || trimmed === "ϵ" || trimmed === "ε") {
+            return EPSILON;
+        }
+        return constraint;
+    }
+
+    return String(constraint);
 }
 
 /**
